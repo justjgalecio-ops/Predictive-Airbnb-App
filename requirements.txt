@@ -1,0 +1,10 @@
+streamlit
+pandas
+numpy
+scikit-learn
+joblib
+duckdb
+pyarrow
+matplotlib
+plotly
+countrystatecity-countries
