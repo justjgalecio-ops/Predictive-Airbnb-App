@@ -1611,6 +1611,7 @@ elif page == "Property Recommendations":
     selected_recommendation_model_path = recommendation_model_options[
         selected_recommendation_model_name
     ]
+    st.caption(f"Currently using: **{selected_recommendation_model_name}**")
 
     @st.cache_resource
     def load_recommendation_regressor(path_string, modified_time_ns):
