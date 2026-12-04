@@ -1003,8 +1003,9 @@ if page == "Dashboard":
         if not price_data.empty:
             fig = px.histogram(
                 price_data, nbins=40,
-                labels={"value": "Predicted nightly price", "count": "Listings"},
+                labels={"value": "Predicted nightly price ($)", "count": "Listings"},
             )
+            fig.update_xaxes(tickprefix="$")
             fig.update_layout(height=330, margin=dict(l=10, r=10, t=20, b=10))
             st.plotly_chart(fig, use_container_width=True)
             p1, p2, p3 = st.columns(3)
@@ -1203,7 +1204,8 @@ elif page == "ML Prediction":
 
     def friendly_label(field):
         custom_labels = {
-            "price": "Nightly Price",
+            "price": "Nightly Price ($)",
+            "estimated_revenue_l365d": "Estimated Revenue (Last 365 Days) ($)",
             "bathrooms_text": "Bathrooms",
         }
         return custom_labels.get(
@@ -1299,7 +1301,7 @@ elif page == "ML Prediction":
             "review_scores_value": "e.g. 4.6",
             "reviews_per_month": "e.g. 0.8",
             "review_history_years": "e.g. 3.5 years",
-            "price": "e.g. 125.00",
+            "price": "e.g. $125.00",
             "minimum_minimum_nights": "e.g. 1",
             "maximum_minimum_nights": "e.g. 7",
             "minimum_maximum_nights": "e.g. 30",
@@ -1307,7 +1309,7 @@ elif page == "ML Prediction":
             "minimum_nights_avg_ntm": "e.g. 2.5",
             "maximum_nights_avg_ntm": "e.g. 90",
             "estimated_occupancy_l365d": "e.g. 0.65",
-            "estimated_revenue_l365d": "e.g. 12000",
+            "estimated_revenue_l365d": "e.g. $12,000",
             "calculated_host_listings_count": "e.g. 1",
             "calculated_host_listings_count_entire_homes": "e.g. 1",
             "calculated_host_listings_count_private_rooms": "e.g. 0",
@@ -1449,7 +1451,8 @@ elif page == "ML Prediction":
                                 key=f"ml_attr_{field}",
                                 help=(
                                     f"Typical range in the active dataset (excluding statistical outliers): "
-                                    f"{int(dataset_min)} to {int(dataset_max)}."
+                                    f"{f'${int(dataset_min):,}' if field in {'price', 'estimated_revenue_l365d'} else int(dataset_min)} "
+                                    f"to {f'${int(dataset_max):,}' if field in {'price', 'estimated_revenue_l365d'} else int(dataset_max)}."
                                 ),
                                 placeholder=placeholder_for_feature(field),
                             )
@@ -1464,7 +1467,8 @@ elif page == "ML Prediction":
                                 key=f"ml_attr_{field}",
                                 help=(
                                     f"Typical range in the active dataset (excluding statistical outliers): "
-                                    f"{dataset_min:g} to {dataset_max:g}."
+                                    f"{f'${dataset_min:,.2f}' if field in {'price', 'estimated_revenue_l365d'} else f'{dataset_min:g}'} "
+                                    f"to {f'${dataset_max:,.2f}' if field in {'price', 'estimated_revenue_l365d'} else f'{dataset_max:g}'}."
                                 ),
                                 placeholder=placeholder_for_feature(field),
                             )
