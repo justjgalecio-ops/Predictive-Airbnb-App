@@ -1685,7 +1685,7 @@ elif page == "Property Recommendations":
                         if pd.notna(value):
                             details.append(f"{label}: {value}")
                     st.caption(" · ".join(details))
-                    metric1, metric2, metric3 = st.columns(3)
+                    metric1, metric2, metric3, metric4 = st.columns(4)
                     raw_prediction = item.get("pipeline_availability_classification", "N/A")
                     short_prediction = {
                         "Summer-concentrated availability": "Summer-focused",
@@ -1693,10 +1693,25 @@ elif page == "Property Recommendations":
                     }.get(raw_prediction, raw_prediction)
                     metric1.metric("Availability", short_prediction)
                     metric2.metric("Summer probability", f"{float(item.get('pipeline_summer_probability', 0)):.0%}")
-                    price = item.get("pipeline_predicted_price")
-                    metric3.metric(
+
+                    # Show the listing's advertised nightly price separately from
+                    # the regression model's estimate to avoid presenting a prediction
+                    # as the actual price charged by the host.
+                    actual_price = item.get("price")
+                    try:
+                        actual_price = float(
+                            str(actual_price).replace("$", "").replace(",", "").strip()
+                        )
+                        actual_price_display = f"${actual_price:,.2f}"
+                    except (TypeError, ValueError):
+                        actual_price_display = "N/A"
+
+                    metric3.metric("Advertised nightly price ($)", actual_price_display)
+
+                    predicted_price = item.get("pipeline_predicted_price")
+                    metric4.metric(
                         "Predicted nightly price ($)",
-                        f"${float(price):,.2f}" if pd.notna(price) else "N/A"
+                        f"${float(predicted_price):,.2f}" if pd.notna(predicted_price) else "N/A"
                     )
 
             # Pagination controls appear below the five displayed listings.
@@ -1727,7 +1742,7 @@ elif page == "Property Recommendations":
 
         display_columns = [
             "id", "name", neighbourhood_field, property_type_field,
-            room_type_field, "accommodates", "bedrooms",
+            room_type_field, "accommodates", "bedrooms", "price",
             "pipeline_availability_classification",
             "pipeline_summer_probability", "pipeline_predicted_price",
             "listing_url",
@@ -1739,6 +1754,7 @@ elif page == "Property Recommendations":
             "neighbourhood_cleansed": "Neighbourhood",
             "property_type": "Property Type", "room_type": "Room Type",
             "accommodates": "Guest Capacity", "bedrooms": "Bedrooms",
+            "price": "Advertised Nightly Price ($)",
             "pipeline_availability_classification": "Pipeline Prediction",
             "pipeline_summer_probability": "Summer Probability",
             "pipeline_predicted_price": "Predicted Nightly Price ($)",
