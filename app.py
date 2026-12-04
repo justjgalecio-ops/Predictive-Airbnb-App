@@ -1598,8 +1598,7 @@ elif page == "Property Recommendations":
     st.markdown("### Nightly price prediction model")
     st.caption(
         "Recommended: **BU Random Forest Regressor (Absolute Error)**. "
-        "Its recorded validation MAE was 98.80 and RMSE was 211.71. "
-        "The recommendation is set to this model as the project's preferred regressor."
+        "Its recorded validation MAE was 98.80 and RMSE was 211.71."
     )
     selected_recommendation_model_name = st.selectbox(
         "Choose the regression model",
