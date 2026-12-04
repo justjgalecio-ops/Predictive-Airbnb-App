@@ -1008,8 +1008,8 @@ if page == "Dashboard":
             fig.update_layout(height=330, margin=dict(l=10, r=10, t=20, b=10))
             st.plotly_chart(fig, use_container_width=True)
             p1, p2, p3 = st.columns(3)
-            p1.metric("Mean predicted price", f"{price_data.mean():,.2f}")
-            p2.metric("Median predicted price", f"{price_data.median():,.2f}")
+            p1.metric("Mean predicted price", f"${price_data.mean():,.2f}")
+            p2.metric("Median predicted price", f"${price_data.median():,.2f}")
             p3.metric("Listings with price predictions", f"{len(price_data):,}")
 
 # 6. ML PREDICTION
@@ -1521,7 +1521,7 @@ elif page == "ML Prediction":
             a, b, c = st.columns(3)
             a.metric("Availability", label)
             b.metric("Summer probability", f"{summer_probability:.1%}")
-            c.metric("Predicted nightly price", f"{predicted_price:,.2f}")
+            c.metric("Predicted nightly price", f"${predicted_price:,.2f}")
 
         except Exception as exc:
             st.error(f"Prediction failed: {exc}")
@@ -1692,7 +1692,7 @@ elif page == "Property Recommendations":
                     price = item.get("pipeline_predicted_price")
                     metric3.metric(
                         "Predicted nightly price",
-                        f"{float(price):,.2f}" if pd.notna(price) else "N/A"
+                        f"${float(price):,.2f}" if pd.notna(price) else "N/A"
                     )
 
             # Pagination controls appear below the five displayed listings.
