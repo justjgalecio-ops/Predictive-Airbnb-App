@@ -1564,6 +1564,91 @@ elif page == "Property Recommendations":
         None,
     )
 
+    # Let users choose which saved regression pipeline estimates nightly price.
+    regressor_folder = Path("models/regressors")
+    recommendation_regressor_files = {
+        artifact.stem: artifact
+        for artifact in sorted(regressor_folder.glob("*.joblib"))
+    } if regressor_folder.exists() else {}
+    if not recommendation_regressor_files and REGRESSOR_PATH.exists():
+        recommendation_regressor_files[REGRESSOR_PATH.stem] = REGRESSOR_PATH
+
+    if not recommendation_regressor_files:
+        st.error("No regression model artifacts were found in models/regressors/.")
+        st.stop()
+
+    def recommendation_model_label(model_stem):
+        return " ".join(
+            {"bu": "BU", "rmse": "RMSE"}.get(word.lower(), word.capitalize())
+            for word in model_stem.replace("_", " ").replace("-", " ").split()
+        )
+
+    recommendation_model_options = {
+        recommendation_model_label(stem): path
+        for stem, path in recommendation_regressor_files.items()
+    }
+    recommended_model_name = next(
+        (
+            label for label, path in recommendation_model_options.items()
+            if path.stem == "random_forest_default"
+        ),
+        next(iter(recommendation_model_options)),
+    )
+
+    st.markdown("### Nightly price prediction model")
+    st.caption(
+        "Recommended: **Random Forest (default)**. It achieved the lowest "
+        "validation MAE (96.71) and RMSE (200.19) among the regression models "
+        "evaluated in the project."
+    )
+    selected_recommendation_model_name = st.selectbox(
+        "Choose the regression model",
+        options=list(recommendation_model_options),
+        index=list(recommendation_model_options).index(recommended_model_name),
+        key="recommendation_regressor_choice",
+        help="The selected model will generate the nightly-price estimates shown below.",
+    )
+    selected_recommendation_model_path = recommendation_model_options[
+        selected_recommendation_model_name
+    ]
+    st.caption(f"Currently using: **{selected_recommendation_model_name}**")
+
+    @st.cache_resource
+    def load_recommendation_regressor(path_string, modified_time_ns):
+        return joblib.load(path_string)
+
+    try:
+        selected_recommendation_regressor = load_recommendation_regressor(
+            str(selected_recommendation_model_path),
+            selected_recommendation_model_path.stat().st_mtime_ns,
+        )
+
+        @st.cache_data(show_spinner="Predicting nightly prices with the selected model...")
+        def cached_recommendation_prices(cache_key, _frame, _regressor, feature_names):
+            model_input = prepare_listing_features(
+                _frame, feature_names, _regressor
+            )
+            return pd.Series(
+                _regressor.predict(model_input),
+                index=_frame.index,
+                name="selected_model_predicted_price",
+            )
+
+        recommendation_prediction_key = (
+            snapshot_key,
+            str(selected_recommendation_model_path),
+            selected_recommendation_model_path.stat().st_mtime_ns,
+        )
+        properties["selected_model_predicted_price"] = cached_recommendation_prices(
+            recommendation_prediction_key,
+            properties,
+            selected_recommendation_regressor,
+            model_metadata["regression_features"],
+        )
+    except Exception as exc:
+        st.error(f"Could not generate prices with the selected regression model: {exc}")
+        st.stop()
+
     with st.form("recommendation_form"):
         c1, c2, c3 = st.columns(3)
         with c1:
@@ -1685,7 +1770,7 @@ elif page == "Property Recommendations":
                         if pd.notna(value):
                             details.append(f"{label}: {value}")
                     st.caption(" · ".join(details))
-                    metric1, metric2, metric3, metric4 = st.columns(4)
+                    metric1, metric2, metric3 = st.columns(3)
                     raw_prediction = item.get("pipeline_availability_classification", "N/A")
                     short_prediction = {
                         "Summer-concentrated availability": "Summer-focused",
@@ -1694,22 +1779,8 @@ elif page == "Property Recommendations":
                     metric1.metric("Availability", short_prediction)
                     metric2.metric("Summer probability", f"{float(item.get('pipeline_summer_probability', 0)):.0%}")
 
-                    # Show the listing's advertised nightly price separately from
-                    # the regression model's estimate to avoid presenting a prediction
-                    # as the actual price charged by the host.
-                    actual_price = item.get("price")
-                    try:
-                        actual_price = float(
-                            str(actual_price).replace("$", "").replace(",", "").strip()
-                        )
-                        actual_price_display = f"${actual_price:,.2f}"
-                    except (TypeError, ValueError):
-                        actual_price_display = "N/A"
-
-                    metric3.metric("Advertised nightly price ($)", actual_price_display)
-
-                    predicted_price = item.get("pipeline_predicted_price")
-                    metric4.metric(
+                    predicted_price = item.get("selected_model_predicted_price")
+                    metric3.metric(
                         "Predicted nightly price ($)",
                         f"${float(predicted_price):,.2f}" if pd.notna(predicted_price) else "N/A"
                     )
@@ -1742,9 +1813,9 @@ elif page == "Property Recommendations":
 
         display_columns = [
             "id", "name", neighbourhood_field, property_type_field,
-            room_type_field, "accommodates", "bedrooms", "price",
+            room_type_field, "accommodates", "bedrooms",
             "pipeline_availability_classification",
-            "pipeline_summer_probability", "pipeline_predicted_price",
+            "pipeline_summer_probability", "selected_model_predicted_price",
             "listing_url",
         ]
         display_columns = [column for column in display_columns if column is not None]
@@ -1754,10 +1825,9 @@ elif page == "Property Recommendations":
             "neighbourhood_cleansed": "Neighbourhood",
             "property_type": "Property Type", "room_type": "Room Type",
             "accommodates": "Guest Capacity", "bedrooms": "Bedrooms",
-            "price": "Advertised Nightly Price ($)",
             "pipeline_availability_classification": "Pipeline Prediction",
             "pipeline_summer_probability": "Summer Probability",
-            "pipeline_predicted_price": "Predicted Nightly Price ($)",
+            "selected_model_predicted_price": "Predicted Nightly Price ($)",
             "listing_url": "Airbnb Listing",
         })
         st.download_button(
