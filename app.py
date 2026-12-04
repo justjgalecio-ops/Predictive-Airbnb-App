@@ -1590,16 +1590,16 @@ elif page == "Property Recommendations":
     recommended_model_name = next(
         (
             label for label, path in recommendation_model_options.items()
-            if path.stem == "random_forest_default"
+            if path.stem == "bu_random_forest_absolute_error_criterion"
         ),
         next(iter(recommendation_model_options)),
     )
 
     st.markdown("### Nightly price prediction model")
     st.caption(
-        "Recommended: **Random Forest (default)**. It achieved the lowest "
-        "validation MAE (96.71) and RMSE (200.19) among the regression models "
-        "evaluated in the project."
+        "Recommended: **BU Random Forest Regressor (Absolute Error)**. "
+        "Its recorded validation MAE was 98.80 and RMSE was 211.71. "
+        "The recommendation is set to this model as the project's preferred regressor."
     )
     selected_recommendation_model_name = st.selectbox(
         "Choose the regression model",
