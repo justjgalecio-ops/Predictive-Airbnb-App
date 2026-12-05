@@ -1008,10 +1008,7 @@ if page == "Dashboard":
             fig.update_xaxes(tickprefix="$")
             fig.update_layout(height=330, margin=dict(l=10, r=10, t=20, b=10))
             st.plotly_chart(fig, use_container_width=True)
-            p1, p2, p3 = st.columns(3)
-            p1.metric("Mean predicted price ($)", f"${price_data.mean():,.2f}")
-            p2.metric("Median predicted price ($)", f"${price_data.median():,.2f}")
-            p3.metric("Listings with price predictions", f"{len(price_data):,}")
+            st.metric("Mean predicted price ($)", f"${price_data.mean():,.2f}")
 
 # 6. ML PREDICTION
 
