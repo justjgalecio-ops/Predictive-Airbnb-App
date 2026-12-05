@@ -918,14 +918,6 @@ if page == "Dashboard":
         if "neighbourhood_cleansed" in properties else "N/A",
     )
 
-    with st.expander("How is the observed classification calculated?"):
-        st.latex(r"S \geq N + 0.20")
-        st.write(
-            "The observed target uses December–February as summer and all other "
-            "months as non-summer. A listing is labelled only when its calendar "
-            "contains all 90 summer dates and 275 non-summer dates."
-        )
-
     st.markdown("### Deep Dive")
     left, right = st.columns(2)
     with left:
