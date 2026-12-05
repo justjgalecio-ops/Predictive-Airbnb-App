@@ -919,7 +919,7 @@ if page == "Dashboard":
     )
 
     with st.expander("How is the observed classification calculated?"):
-        st.latex(r"S \\geq N + 0.20")
+        st.latex(r"S \geq N + 0.20")
         st.write(
             "The observed target uses December–February as summer and all other "
             "months as non-summer. A listing is labelled only when its calendar "
